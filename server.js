@@ -1,6 +1,8 @@
 const express = require('express');
 const { sequelize } = require('./modules/db');
 const peliculasRouter = require('./routes/ruta-pelicula');
+const authRouter = require('./routes/autenticacion');
+const { verifyToken } = require('./middleware/autenticacion');
 
 const app = express();
 app.use(express.json());
@@ -10,17 +12,11 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use((req, res, next) => {
-  const apiKey = req.headers['x-api-key'];
-  if (apiKey === '12345') {
-    next();
-  } else {
-    res.status(403).json({ error: 'API Key inválida' });
-  }
-});
+// RUTA LOGIN (sin token)
+app.use('/autenticacion', authRouter);
 
-
-app.use('/peliculas', peliculasRouter);
+// RUTAS PROTEGIDAS
+app.use('/peliculas', verifyToken, peliculasRouter);
 
 sequelize.sync().then(() => {
   app.listen(3000, () => {
